@@ -1,0 +1,31 @@
+# Core API/UI
+fastapi>=0.116,<1
+uvicorn[standard]>=0.35,<1
+pydantic>=2.11,<3
+pydantic-settings>=2.10,<3
+httpx>=0.28,<1
+python-multipart>=0.0.20,<1
+beautifulsoup4>=4.13,<5
+ddgs>=9.14,<10
+Pillow>=11,<13
+pytest>=8,<10
+
+# Keep NumPy 1.x for compatibility with Intel-mac PyTorch 2.2.2 wheels.
+numpy>=1.26,<2
+
+# Intel macOS x86_64: PyTorch binary wheels ended at the 2.2.x line.
+torch==2.2.2; platform_system == "Darwin" and platform_machine == "x86_64"
+diffusers==0.30.3; platform_system == "Darwin" and platform_machine == "x86_64"
+transformers==4.44.2; platform_system == "Darwin" and platform_machine == "x86_64"
+accelerate==0.34.2; platform_system == "Darwin" and platform_machine == "x86_64"
+
+# Modern platforms.
+torch>=2.6; platform_system != "Darwin" or platform_machine != "x86_64"
+diffusers>=0.36.0; platform_system != "Darwin" or platform_machine != "x86_64"
+transformers>=4.57.1; platform_system != "Darwin" or platform_machine != "x86_64"
+accelerate>=1.4; platform_system != "Darwin" or platform_machine != "x86_64"
+
+huggingface-hub>=0.23.2,<1
+safetensors>=0.5
+sentencepiece>=0.2
+protobuf>=5

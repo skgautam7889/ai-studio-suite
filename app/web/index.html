@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>AI Studio Suite Pro 4</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="brand-row">
+                <div class="brand-mark" aria-hidden="true">AI</div>
+                <div>
+                    <strong>Studio Suite</strong>
+                    <span>Local AI workspace</span>
+                </div>
+            </div>
+
+            <button id="newChatButton" class="new-chat-button" type="button">
+                <span>＋</span> New conversation
+            </button>
+
+            <nav class="primary-nav" aria-label="Main navigation">
+                <button class="nav-item active" data-view="chatView" type="button">
+                    <span class="nav-icon">◈</span>
+                    <span>AI Chat</span>
+                </button>
+                <button class="nav-item" data-view="imageView" type="button">
+                    <span class="nav-icon">▧</span>
+                    <span>Image Studio</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-section-heading">
+                <span>Conversations</span>
+                <button id="refreshConversationsButton" class="icon-button" type="button" title="Refresh conversations">↻</button>
+            </div>
+            <div id="conversationList" class="conversation-list"></div>
+
+            <div class="sidebar-footer">
+                <div class="mini-status">
+                    <span id="ollamaDot" class="status-dot"></span>
+                    <div>
+                        <strong id="sidebarStatusTitle">Checking services</strong>
+                        <span id="sidebarStatusText">FastAPI · Ollama · Images</span>
+                    </div>
+                </div>
+                <a href="/docs" target="_blank" rel="noreferrer" class="sidebar-link">Swagger API ↗</a>
+            </div>
+        </aside>
+
+        <main class="workspace">
+            <header class="topbar">
+                <button id="mobileSidebarButton" class="icon-button mobile-only" type="button" aria-label="Toggle sidebar">☰</button>
+                <div class="topbar-title">
+                    <span class="eyebrow">LOCAL · PRIVATE BY DEFAULT</span>
+                    <h1 id="workspaceTitle">AI Chat</h1>
+                </div>
+                <div class="topbar-actions">
+                    <span id="healthBadge" class="health-pill">Checking API…</span>
+                    <a href="/docs" target="_blank" rel="noreferrer" class="ghost-button">API Docs</a>
+                </div>
+            </header>
+
+            <section id="chatView" class="view active">
+                <div class="chat-toolbar">
+                    <div class="toolbar-field model-field">
+                        <label for="chatModel">Model</label>
+                        <div class="model-select-row">
+                            <select id="chatModel"></select>
+                            <button id="refreshModelsButton" class="icon-button" type="button" title="Refresh Ollama models">↻</button>
+                        </div>
+                    </div>
+
+                    <div class="toolbar-spacer"></div>
+
+                    <label class="research-master">
+                        <input id="researchEnabled" type="checkbox">
+                        <span class="switch"></span>
+                        <span>
+                            <strong>Web research</strong>
+                            <small>Ground answers in current sources</small>
+                        </span>
+                    </label>
+
+                    <button id="researchSettingsButton" class="ghost-button" type="button">Sources</button>
+                    <button id="chatSettingsButton" class="ghost-button" type="button">Chat settings</button>
+                </div>
+
+                <div id="researchPopover" class="popover hidden">
+                    <div class="popover-header">
+                        <div>
+                            <strong>Research sources</strong>
+                            <p>Search selected sources before asking the local model.</p>
+                        </div>
+                        <button class="icon-button" data-close="researchPopover" type="button">×</button>
+                    </div>
+                    <div class="source-options">
+                        <label><input class="research-provider" type="checkbox" value="web" checked> <span>Web search</span></label>
+                        <label id="googleProviderLabel"><input class="research-provider" type="checkbox" value="google"> <span>Google API</span></label>
+                        <label><input class="research-provider" type="checkbox" value="github" checked> <span>GitHub</span></label>
+                        <label><input class="research-provider" type="checkbox" value="stackoverflow" checked> <span>Stack Overflow</span></label>
+                        <label><input class="research-provider" type="checkbox" value="blogs" checked> <span>Blogs / tutorials</span></label>
+                    </div>
+                    <div class="split-fields compact">
+                        <label>
+                            Max sources
+                            <input id="researchMaxResults" type="number" min="1" max="20" value="8">
+                        </label>
+                        <label class="checkbox-row">
+                            <input id="researchFetchPages" type="checkbox" checked>
+                            <span>Read result pages</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="chatSettingsPopover" class="popover settings-popover hidden">
+                    <div class="popover-header">
+                        <div>
+                            <strong>Chat settings</strong>
+                            <p>Applied to the current conversation.</p>
+                        </div>
+                        <button class="icon-button" data-close="chatSettingsPopover" type="button">×</button>
+                    </div>
+                    <label>
+                        System prompt
+                        <textarea id="systemPrompt" rows="6">You are a precise, practical AI assistant. Answer clearly. When research sources are supplied, ground factual claims in those sources and cite them as [1], [2], etc.</textarea>
+                    </label>
+                    <label>
+                        Temperature
+                        <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.4">
+                    </label>
+                </div>
+
+                <div class="chat-stage">
+                    <div id="chatWelcome" class="welcome-screen">
+                        <div class="welcome-mark">✦</div>
+                        <h2>What do you want to work on?</h2>
+                        <p>Use persistent ChatGPT-style conversations, attach screenshots or photos for vision analysis, and optionally research the web, GitHub, Stack Overflow and blogs before answering.</p>
+                        <div class="prompt-grid">
+                            <button class="prompt-suggestion" type="button" data-prompt="Research the latest stable FastAPI patterns for streaming SSE responses and give me a practical implementation plan.">
+                                <span>Research</span><strong>Compare current FastAPI patterns</strong>
+                            </button>
+                            <button class="prompt-suggestion" type="button" data-prompt="Review the attached screenshot and explain the important UI or technical issues you notice.">
+                                <span>Vision</span><strong>Analyze a screenshot</strong>
+                            </button>
+                            <button class="prompt-suggestion" type="button" data-view-target="imageView" data-image-prompt="Create a professional LinkedIn banner for an AI software company, modern dark technology aesthetic, clean typography and strong visual hierarchy">
+                                <span>Image</span><strong>Create a LinkedIn banner</strong>
+                            </button>
+                            <button class="prompt-suggestion" type="button" data-view-target="imageView" data-image-prompt="Create a minimal modern logo for a software platform named NovaStack, geometric symbol, clean vector style, premium technology brand">
+                                <span>Design</span><strong>Generate a logo concept</strong>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="chatMessages" class="chat-messages"></div>
+                </div>
+
+                <div class="composer-wrap">
+                    <div id="chatAttachedPreview" class="attachment-preview hidden">
+                        <img id="chatAttachedPreviewImage" alt="Attached image preview">
+                        <div class="attachment-meta">
+                            <strong id="chatAttachmentName">Image attached</strong>
+                            <span>Stored with this conversation and sent to the vision model</span>
+                        </div>
+                        <button id="clearImageButton" class="icon-button" type="button" title="Remove image">×</button>
+                    </div>
+
+                    <form id="chatForm" class="composer">
+                        <textarea id="chatMessage" rows="1" placeholder="Message AI Studio…" required></textarea>
+                        <div class="composer-actions">
+                            <label class="attach-button" title="Attach image">
+                                <input id="chatImage" type="file" accept="image/*" hidden>
+                                <span>＋</span> Image
+                            </label>
+                            <span id="researchComposerState" class="composer-state">Local model only</span>
+                            <div class="composer-spacer"></div>
+                            <button id="stopChatButton" class="stop-button hidden" type="button">Stop</button>
+                            <button id="sendChatButton" class="send-button" type="submit" disabled>↑</button>
+                        </div>
+                    </form>
+                    <p class="composer-note">Images attached here are analyzed inside the conversation; they do not generate a new image. Use Image Studio only when you want to create images.</p>
+                </div>
+            </section>
+
+            <section id="imageView" class="view">
+                <div class="image-studio-layout">
+                    <aside class="image-controls panel-card">
+                        <div class="section-heading">
+                            <div>
+                                <span class="eyebrow">TEXT TO IMAGE</span>
+                                <h2>Create anything</h2>
+                            </div>
+                            <button id="unloadImageModelButton" class="icon-button" type="button" title="Unload image model from memory">↯</button>
+                        </div>
+
+                        <form id="generateForm" class="control-stack">
+                            <label>
+                                Prompt
+                                <textarea id="imagePrompt" rows="7" minlength="2" required placeholder="Describe exactly what you want: photo, person, object, logo, banner, poster, product, building, UI, illustration…"></textarea>
+                            </label>
+
+                            <div class="quick-types">
+                                <button type="button" data-image-template="Create a professional logo for ">Logo</button>
+                                <button type="button" data-image-template="Create a photorealistic product image of ">Product</button>
+                                <button type="button" data-image-template="Create a professional LinkedIn banner for ">LinkedIn</button>
+                                <button type="button" data-image-template="Create a high-impact YouTube thumbnail about ">YouTube</button>
+                                <button type="button" data-image-template="Create a realistic architectural image of ">Building</button>
+                            </div>
+
+                            <label>
+                                Image model
+                                <select id="imageModelProfile"></select>
+                                <small id="imageModelDescription">Loading image models…</small>
+                            </label>
+
+                            <div class="split-fields">
+                                <label>
+                                    Aspect ratio
+                                    <select id="imageAspectRatio">
+                                        <option value="">Auto · follow prompt</option>
+                                        <option value="1:1">Square · 1:1</option>
+                                        <option value="16:9">Landscape / YouTube · 16:9</option>
+                                        <option value="9:16">Story / phone · 9:16</option>
+                                        <option value="4:3">Landscape · 4:3</option>
+                                        <option value="3:4">Portrait / poster · 3:4</option>
+                                        <option value="3:2">Photo landscape · 3:2</option>
+                                        <option value="2:3">Photo portrait · 2:3</option>
+                                        <option value="4:1">LinkedIn wide · 4:1</option>
+                                        <option value="3:1">Cover banner · 3:1</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    Seed
+                                    <input id="imageSeed" type="number" min="0" max="2147483647" placeholder="Random">
+                                </label>
+                            </div>
+
+                            <label class="checkbox-row enhance-row">
+                                <input id="enhancePrompt" type="checkbox" checked>
+                                <span>
+                                    <strong>Smart prompt planning</strong>
+                                    <small>Uses Ollama to preserve the subject while improving composition and selecting the right visual style.</small>
+                                </span>
+                            </label>
+
+                            <details class="advanced-details">
+                                <summary>Advanced settings</summary>
+                                <div class="advanced-content">
+                                    <label>
+                                        Negative prompt
+                                        <textarea id="imageNegativePrompt" rows="3" placeholder="Optional: things the result should avoid"></textarea>
+                                    </label>
+                                    <div class="split-fields">
+                                        <label>
+                                            Steps
+                                            <input id="imageSteps" type="number" min="1" max="100" placeholder="Model default">
+                                        </label>
+                                        <label>
+                                            Guidance
+                                            <input id="imageGuidance" type="number" min="0" max="20" step="0.1" placeholder="Model default">
+                                        </label>
+                                    </div>
+                                    <label class="checkbox-row">
+                                        <input id="customSizeEnabled" type="checkbox">
+                                        <span>Use custom pixel size</span>
+                                    </label>
+                                    <div id="customSizeFields" class="split-fields hidden">
+                                        <label>Width <input id="imageWidth" type="number" min="256" max="4096" value="1024"></label>
+                                        <label>Height <input id="imageHeight" type="number" min="256" max="4096" value="1024"></label>
+                                    </div>
+                                </div>
+                            </details>
+
+                            <div class="generate-actions">
+                                <button id="previewPlanButton" class="ghost-button" type="button">Preview plan</button>
+                                <button id="generateButton" class="primary-button" type="submit">Generate image</button>
+                            </div>
+                        </form>
+
+                        <div id="imageStatusBox" class="status-box hidden"></div>
+                        <pre id="imagePlanPreview" class="plan-preview hidden"></pre>
+                    </aside>
+
+                    <section class="gallery-panel">
+                        <div class="gallery-header">
+                            <div>
+                                <span class="eyebrow">HISTORY</span>
+                                <h2>Generated images</h2>
+                            </div>
+                            <button id="refreshImagesButton" class="ghost-button" type="button">Refresh</button>
+                        </div>
+
+                        <div id="gallery" class="gallery"></div>
+                        <div id="emptyGallery" class="empty-gallery hidden">
+                            <div>▧</div>
+                            <strong>No generations yet</strong>
+                            <p>Your generated images will appear here with prompt, seed and model metadata.</p>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <template id="messageTemplate">
+        <article class="message-row">
+            <div class="message-avatar"></div>
+            <div class="message-main">
+                <div class="message-meta"></div>
+                <div class="message-attachments hidden"></div>
+                <div class="message-bubble"></div>
+                <div class="message-sources hidden"></div>
+            </div>
+        </article>
+    </template>
+
+    <template id="imageCardTemplate">
+        <article class="image-card">
+            <a class="image-preview-link" target="_blank" rel="noreferrer">
+                <img class="generated-image" loading="lazy" alt="Generated image">
+                <span class="image-ratio-chip"></span>
+            </a>
+            <div class="image-card-body">
+                <div class="image-card-topline">
+                    <span class="visual-type-chip"></span>
+                    <span class="image-model-chip"></span>
+                </div>
+                <p class="image-card-prompt"></p>
+                <details class="effective-prompt-details">
+                    <summary>Generation details</summary>
+                    <p class="effective-prompt"></p>
+                </details>
+                <div class="image-meta-grid">
+                    <span><small>Size</small><strong class="image-size"></strong></span>
+                    <span><small>Seed</small><strong class="image-seed"></strong></span>
+                    <span><small>Device</small><strong class="image-device"></strong></span>
+                </div>
+                <div class="image-card-actions">
+                    <button class="regenerate-button" type="button">Regenerate</button>
+                    <a class="download-button ghost-button" download>Download</a>
+                    <button class="delete-button icon-button danger-icon" type="button" title="Delete">×</button>
+                </div>
+            </div>
+        </article>
+    </template>
+
+    <script src="/assets/app.js" defer></script>
+</body>
+</html>
